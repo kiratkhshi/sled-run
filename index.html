@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sled Run</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--pad:clamp(16px,3.3vmin,42px);--gold:#ffcb45}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;background:#0c193f;color:white;font-family:Arial,sans-serif;overscroll-behavior:none}
+canvas,#shade,#snowout{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shade,#snowout{pointer-events:none}
+#shade{background:radial-gradient(ellipse at 50% 45%,transparent 53%,#04124536 91%,#010e3366),linear-gradient(#050e3138,transparent 21%,transparent 81%,#1121584a)}
+body.intro #shade,body.paused #shade{background:linear-gradient(#020f353d,transparent 16%,transparent 71%,#07194988 95%,#061543bf),radial-gradient(ellipse,transparent 52%,#07174255)}
+#snowout{opacity:0;background:#effcff}
+#snowout.boom{animation:white .58s ease-out}
+@keyframes white{0%{opacity:0}24%{opacity:.74}60%{opacity:.26}85%{opacity:.75}100%{opacity:0}}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;border:0;outline-offset:5px;-webkit-tap-highlight-color:transparent}
+#tools{position:absolute;right:max(var(--pad),env(safe-area-inset-right));top:max(var(--pad),env(safe-area-inset-top));display:flex;gap:10px}
+.round{width:clamp(39px,5.4vmin,50px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#0b1a43ac;border:1px solid #d5fcff55;box-shadow:0 3px 5px #04123822}
+.round svg{width:71%;fill:white}
+.round:hover{background:#284783}
+button:active{scale:.94}
+#sound.muted #waves,#sound:not(.muted) #cross,body.intro #pause,body.paused #pause,body.intro #hud,body:not(.intro) #best,body:not(.intro) #logo,body:not(.intro):not(.paused) #menu{display:none}
+#best,#hud{position:absolute;left:max(var(--pad),env(safe-area-inset-left));top:max(var(--pad),env(safe-area-inset-top));text-shadow:0 2px 4px #07144377;font-weight:900;pointer-events:none}
+#best{display:flex;align-items:center;gap:11px}
+#best svg{width:clamp(27px,4.6vmin,45px);fill:var(--gold);filter:drop-shadow(0 2px 1px #562637)}
+small{display:block;font:bold 11px/1.1 Arial;letter-spacing:2.1px;color:#ceecff;margin-bottom:4px}
+#record{font:italic 900 clamp(21px,3.2vmin,32px)/1 Arial}
+#score{font-size:clamp(30px,5vmin,54px);font-weight:1000;letter-spacing:-.035em;font-style:italic;line-height:1;font-variant-numeric:tabular-nums;-webkit-text-stroke:.025em}
+#multi{display:inline-block;font:bold italic clamp(16px,2.4vmin,28px) Arial;margin-left:12px;color:#1d2542;background:var(--gold);text-shadow:none;transform:skew(-9deg) translateY(-3px);padding:.06em .4em .08em .36em;border-radius:5px;box-shadow:0 2px 1px #09194955}
+#meter{display:flex;align-items:center;gap:8px;margin-top:9px}
+#meter svg{height:24px;fill:#ffd25b;filter:drop-shadow(0 0 6px #ffa24190)}
+#track{width:clamp(106px,16vmin,195px);height:9px;background:#11214dbb;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px #daeaff33}
+#level{height:100%;background:linear-gradient(90deg,#ff9233,#ffdf59);border-radius:9px;transform-origin:left}
+#logo{position:absolute;width:min(53vw,78vh);left:50%;transform:translateX(-50%);top:12.6%;overflow:visible;filter:drop-shadow(0 6px 10px #06144566);pointer-events:none}
+#menu{position:absolute;display:flex;align-items:center;flex-direction:column;gap:clamp(14px,2.8vh,30px);bottom:max(4.4%,env(safe-area-inset-bottom))}
+#menu,#bonus,#last,#paused{left:50%;transform:translateX(-50%)}
+#start{transform:skewX(-9deg);background:linear-gradient(#ffe565,#ffbd28 85%);border-radius:13px;padding:0 clamp(32px,5vmin,56px);height:clamp(49px,7.6vmin,84px);box-shadow:inset 0 3px #fff5aa,0 5px #e57a17,0 8px #53263a80,0 12px 24px #1a214c55;white-space:nowrap;color:#102350;display:flex;align-items:center;gap:.64em;font-size:clamp(20px,3.1vmin,36px);font-weight:1000;letter-spacing:.022em;-webkit-text-stroke:.04em}
+#start svg{fill:currentColor;width:.73em}
+#start:hover{filter:brightness(1.1);translate:0 -2px}
+#controls{display:flex;align-items:center;white-space:nowrap;gap:.47em;color:#fff;font-size:clamp(13px,1.8vmin,21px);font-weight:700;text-shadow:0 1px 4px #102456}
+kbd{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #dff4ffb5;background:#0d204b80;border-radius:6px;min-width:2em;padding:0 .43em;height:1.86em;font:bold .85em Arial;letter-spacing:.04em;box-shadow:0 2px #0a215688}
+kbd svg{width:1.06em;stroke:white;stroke-width:2.4;fill:none}
+i{display:inline-block;margin:0 .65em;opacity:.55}
+#mobile,#paused{display:none}
+#paused{position:absolute;top:26%;font:bold italic min(11vw,10vh) Arial;text-shadow:0 6px #10214c;-webkit-text-stroke:.04em}
+body.paused #paused{display:block}
+#bonus,#last{position:absolute;top:26%;pointer-events:none;white-space:nowrap;color:#ffe56f;font:bold italic clamp(21px,3.8vmin,43px) Arial;text-shadow:0 3px #5b2c36,0 0 20px #fb7b32;-webkit-text-stroke:.02em;opacity:0}
+#bonus{top:21%}
+#last{top:13%;color:#fff;font-size:clamp(17px,2.7vmin,26px);text-shadow:0 2px 5px #042159}
+.pop{animation:pop .85s ease-out}
+#last.pop{animation-duration:1.55s}
+@keyframes pop{0%{opacity:0;scale:.7}17%{opacity:1;scale:1.07}35%,68%{opacity:1;scale:1}100%{opacity:0;translate:0 -32px}}
+@media(pointer:coarse){#keys{display:none}#mobile{display:block}}
+@media(max-aspect-ratio:3/2){#logo{width:51vw;top:16%}}
+@media(max-aspect-ratio:1/1){#logo{width:78vw;top:21%}#menu{bottom:7%}}
+@media(max-width:380px){#score{font-size:24px}#multi{margin-left:7px}#tools{gap:6px}.round{width:34px}}
+@media(max-height:520px){#start{height:36px;font-size:16px}#controls{font-size:12px}#menu{gap:12px;bottom:3%}#logo{width:66vh;top:10%}#meter{margin-top:3px}}
+</style>
+</head>
+<body class="intro">
+<canvas id="scene" aria-label="Sled Run. Steer with arrow keys, A and D, or drag. Press Space or tap in the air to spin."></canvas>
+<div id="shade"></div>
+<div id="snowout"></div>
+<div id="best"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M7 3h18v3h6v4q0 8-9 9-1 2-4.4 3v4H23v3H9v-3h5v-4q-3-1-4.4-3Q1 18 1 10V6h6zm0 6H4q0 5 4 6zm18 0-1 6q4-1 4-6z"/><path fill="#fff7bc" d="m16 6 1.65 3.5 3.9.4-2.9 2.6.9 3.8-3.55-2-3.55 2 .9-3.8-2.9-2.6 3.9-.4z"/></svg><div><small>BEST</small><span id="record">0</span></div></div>
+<div id="hud"><small>SCORE</small><span id="score">0</span><span id="multi">×1</span><div id="meter">
+<svg viewBox="0 0 22 30"><path fill-rule="evenodd" d="M7 7a5 5 0 1 1 8 0l6 5H1zm2 0h4a3 3 0 1 0-4 0M3 14h16l-2 10H5zM4 26h14v3H4z"/></svg>
+<div id="track"><div id="level"></div></div></div></div>
+<svg id="logo" role="img" aria-label="Sled Run" viewBox="-26 -8 646 132">
+<defs>
+ <linearGradient id="ice" x2="0" y2="1"><stop stop-color="white"/><stop offset=".59" stop-color="#f0fcff"/><stop offset="1" stop-color="#99d6ff"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff28a"/><stop offset=".47" stop-color="#ffca32"/><stop offset="1" stop-color="#ff8821"/></linearGradient>
+ <path id="sled" fill-rule="evenodd" d="M19 0H82V22H28V35H65L81 51V82L65 98H0V75H53V61H17L1 46V17ZM90 0H119V73H155V98H90ZM163 0H234V22H191V37H229V59H191V76H234V98H163ZM244 0H304L324 19V79L304 98H244ZM272 23V75H291L296 70V28L291 23Z"/>
+ <path id="run" fill-rule="evenodd" d="M348 0H413L428 15V49L414 62L434 98H402L386 66H376V98H348ZM376 22V43H397L401 39V26L397 22ZM437 0H465V71L469 75H487L491 71V0H519V80L501 98H454L437 81ZM530 0H557L587 50V0H614V98H586L557 51V98H530Z"/>
+ <g id="word"><use href="#sled"/><use href="#run"/></g>
+</defs>
+<g transform="translate(4 2) skewX(-12)">
+ <g fill="#091a46" stroke="#091a46" stroke-linejoin="round" stroke-width="10"><use href="#word" y="10"/><use href="#word"/></g>
+ <use href="#sled" y="7" fill="#4177c6"/><use href="#run" y="7" fill="#c64c20"/>
+ <use href="#sled" fill="url(#ice)"/><use href="#run" fill="url(#sun)"/>
+ <path fill="white" d="M17 0h65v4H18L1 17ZM90 0h29v4H90ZM163 0h71v4h-71ZM244 0h60l4 4h-64Z"/>
+ <path fill="#fff9b0" d="M348 0h65l4 4h-69ZM437 0h28v4h-28ZM491 0h28v4h-28ZM530 0h27v4h-27ZM587 0h27v4h-27Z"/>
+ <path fill="#c2f8ff" d="M-7 26h-49l49 6ZM-10 41h-72l72 7ZM-8 57h-38l44 5Z"/>
+ <path fill="#ffdc5d" d="M625 44h46l-46 5ZM625 59h71l-71 7ZM625 76h39l-39 5Z"/>
+</g>
+<path fill="#fff" d="m163 1 3-15 3 15 15 3-15 3-3 16-3-16-16-3zM490 75l2-10 3 10 10 2-10 2-3 11-2-11-10-2z"/>
+</svg>
+<div id="paused">PAUSED</div><div id="bonus"></div><div id="last"></div>
+<div id="menu">
+<button id="start"><svg viewBox="0 0 16 19"><path d="M1 1Q1-1 3 0L15 8Q17 9.5 15 11L3 19Q1 20 1 18Z"/></svg><span>START RUN</span></button>
+<div id="controls">
+<span id="keys"><kbd><svg viewBox="0 0 16 16"><path d="M15 8H2m6-6L2 8l6 6"/></svg></kbd> <kbd><svg viewBox="0 0 16 16"><path d="M1 8H14M8 2l6 6-6 6"/></svg></kbd> &nbsp;Steer<i>·</i><kbd>SPACE</kbd> &nbsp;Spin in air</span>
+<span id="mobile">Drag to steer<i>·</i>Tap in air to spin</span>
+</div></div>
+<div id="tools">
+<button id="sound" class="round" aria-label="Mute sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2Z"/><g fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="cross" d="m16 9 6 6m0-6-6 6"/></g></svg></button>
+<button id="pause" class="round" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
